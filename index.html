@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EcoPulse — Smart Building Sustainability Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    /* ===== RESET & BASE ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg-primary: #0a0e1a;
+      --bg-secondary: #111827;
+      --bg-card: #1a1f35;
+      --bg-card-hover: #222945;
+      --text-primary: #f0f4ff;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-green: #22d68c;
+      --accent-green-dim: #166b4a;
+      --accent-blue: #3b82f6;
+      --accent-yellow: #f59e0b;
+      --accent-red: #ef4444;
+      --accent-purple: #8b5cf6;
+      --accent-cyan: #06b6d4;
+      --border-color: #2a3150;
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    /* ===== SCROLLBAR ===== */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-secondary); }
+    ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    /* ===== ANIMATED BG ===== */
+    .bg-orbs {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      z-index: 0; pointer-events: none; overflow: hidden;
+    }
+    .bg-orbs span {
+      position: absolute; border-radius: 50%; opacity: 0.08;
+      animation: orbFloat 20s ease-in-out infinite;
+    }
+    .bg-orbs span:nth-child(1) {
+      width: 600px; height: 600px; background: var(--accent-green);
+      top: -200px; right: -200px; animation-delay: 0s;
+    }
+    .bg-orbs span:nth-child(2) {
+      width: 400px; height: 400px; background: var(--accent-blue);
+      bottom: -100px; left: -100px; animation-delay: -7s;
+    }
+    .bg-orbs span:nth-child(3) {
+      width: 300px; height: 300px; background: var(--accent-purple);
+      top: 40%; left: 50%; animation-delay: -14s;
+    }
+    @keyframes orbFloat {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(60px, -60px) scale(1.1); }
+      66% { transform: translate(-40px, 40px) scale(0.9); }
+    }
+
+    /* ===== APP CONTAINER ===== */
+    .app {
+      position: relative; z-index: 1; max-width: 1440px;
+      margin: 0 auto; padding: 20px 24px 40px;
+    }
+
+    /* ===== HEADER ===== */
+    .header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 16px 0; margin-bottom: 28px; flex-wrap: wrap; gap: 16px;
+    }
+    .header-left { display: flex; align-items: center; gap: 16px; }
+    .logo {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 22px; font-weight: 800; letter-spacing: -0.5px;
+    }
+    .logo-icon {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent-green), var(--accent-cyan));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+    .logo span { background: linear-gradient(135deg, var(--accent-green), var(--accent-cyan)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .logo-sub {
+      font-size: 12px; font-weight: 400; color: var(--text-muted);
+      letter-spacing: 0.3px; margin-top: 2px;
+    }
+    .header-right { display: flex; align-items: center; gap: 20px; }
+    .header-time {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px; color: var(--text-secondary);
+    }
+    .header-badge {
+      display: flex; align-items: center; gap: 6px;
+      padding: 6px 14px; border-radius: 20px;
+      background: rgba(34, 214, 140, 0.12);
+      border: 1px solid rgba(34, 214, 140, 0.25);
+      font-size: 12px; font-weight: 500; color: var(--accent-green);
+    }
+    .header-badge .dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--accent-green); animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    /* ===== HERO SECTION ===== */
+    .hero {
+      background: linear-gradient(135deg, rgba(34, 214, 140, 0.06), rgba(59, 130, 246, 0.06));
+      border: 1px solid var(--border-color); border-radius: 20px;
+      padding: 32px 40px; margin-bottom: 28px; position: relative; overflow: hidden;
+    }
+    .hero::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+      background: radial-gradient(ellipse at top right, rgba(34, 214, 140, 0.05), transparent 60%);
+    }
+    .hero-content { position: relative; }
+    .hero-tag {
+      display: inline-block; padding: 4px 14px; border-radius: 12px;
+      background: rgba(34, 214, 140, 0.1); border: 1px solid rgba(34, 214, 140, 0.2);
+      font-size: 11px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase;
+      color: var(--accent-green); margin-bottom: 14px;
+    }
+    .hero h1 {
+      font-size: 32px; font-weight: 800; letter-spacing: -0.5px;
+      margin-bottom: 8px; line-height: 1.2;
+    }
+    .hero p {
+      font-size: 15px; color: var(--text-secondary);
+      max-width: 600px; line-height: 1.6;
+    }
+
+    /* ===== KPI GRID ===== */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 16px; margin-bottom: 28px;
+    }
+    .kpi-card {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 16px; padding: 20px 22px;
+      transition: all 0.3s ease; position: relative; overflow: hidden;
+    }
+    .kpi-card:hover {
+      background: var(--bg-card-hover); transform: translateY(-2px);
+      box-shadow: var(--shadow);
+    }
+    .kpi-card .kpi-top {
+      display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;
+    }
+    .kpi-card .kpi-label {
+      font-size: 12px; font-weight: 500; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .kpi-card .kpi-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+    }
+    .kpi-card .kpi-value {
+      font-size: 28px; font-weight: 700; letter-spacing: -0.5px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .kpi-card .kpi-unit { font-size: 13px; font-weight: 400; color: var(--text-muted); margin-left: 4px; }
+    .kpi-card .kpi-change {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 12px; font-weight: 500; margin-top: 6px; padding: 2px 10px;
+      border-radius: 8px;
+    }
+    .kpi-card .kpi-change.up { color: var(--accent-green); background: rgba(34, 214, 140, 0.1); }
+    .kpi-card .kpi-change.down { color: var(--accent-red); background: rgba(239, 68, 68, 0.1); }
+    .kpi-card .kpi-change.neutral { color: var(--accent-yellow); background: rgba(245, 158, 11, 0.1); }
+
+    .icon-green { background: rgba(34, 214, 140, 0.12); color: var(--accent-green); }
+    .icon-blue { background: rgba(59, 130, 246, 0.12); color: var(--accent-blue); }
+    .icon-yellow { background: rgba(245, 158, 11, 0.12); color: var(--accent-yellow); }
+    .icon-purple { background: rgba(139, 92, 246, 0.12); color: var(--accent-purple); }
+
+    /* ===== CHARTS ROW ===== */
+    .charts-row {
+      display: grid; grid-template-columns: 2fr 1fr;
+      gap: 20px; margin-bottom: 28px;
+    }
+    .chart-card {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 16px; padding: 22px;
+    }
+    .chart-card .card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 18px;
+    }
+    .chart-card .card-title {
+      font-size: 15px; font-weight: 600;
+    }
+    .chart-card .card-subtitle {
+      font-size: 12px; color: var(--text-muted); margin-top: 2px;
+    }
+    .chart-card .card-action {
+      font-size: 12px; color: var(--accent-green); cursor: pointer;
+      padding: 4px 12px; border-radius: 8px;
+      background: rgba(34, 214, 140, 0.08); border: 1px solid rgba(34, 214, 140, 0.15);
+      transition: all 0.2s;
+    }
+    .chart-card .card-action:hover { background: rgba(34, 214, 140, 0.15); }
+    .chart-wrapper { position: relative; height: 220px; }
+
+    /* ===== BOTTOM GRID ===== */
+    .bottom-grid {
+      display: grid; grid-template-columns: 1fr 1fr 1fr;
+      gap: 20px; margin-bottom: 28px;
+    }
+
+    /* ===== ZONE BREAKDOWN ===== */
+    .zone-list { display: flex; flex-direction: column; gap: 12px; }
+    .zone-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 14px; border-radius: 12px;
+      background: rgba(255, 255, 255, 0.02); transition: all 0.2s;
+    }
+    .zone-item:hover { background: rgba(255, 255, 255, 0.04); }
+    .zone-item .zone-name { flex: 1; font-size: 13px; font-weight: 500; }
+    .zone-item .zone-value { font-size: 13px; font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+    .zone-item .zone-bar-wrap { flex: 0 0 80px; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.06); }
+    .zone-item .zone-bar {
+      height: 100%; border-radius: 3px; transition: width 1s ease;
+    }
+
+    /* ===== ALERTS ===== */
+    .alert-list { display: flex; flex-direction: column; gap: 10px; }
+    .alert-item {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 12px 14px; border-radius: 12px;
+      background: rgba(255, 255, 255, 0.02);
+      border-left: 3px solid var(--border-color);
+    }
+    .alert-item.warning { border-left-color: var(--accent-yellow); }
+    .alert-item.success { border-left-color: var(--accent-green); }
+    .alert-item.info { border-left-color: var(--accent-blue); }
+    .alert-item .alert-icon { font-size: 16px; line-height: 1.4; }
+    .alert-item .alert-text { font-size: 13px; line-height: 1.4; }
+    .alert-item .alert-text strong { font-weight: 600; }
+    .alert-item .alert-time { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+
+    /* ===== SUSTAINABILITY SCORE ===== */
+    .score-container {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; height: 100%; padding: 10px 0;
+    }
+    .score-ring {
+      position: relative; width: 140px; height: 140px;
+      margin-bottom: 16px;
+    }
+    .score-ring svg { transform: rotate(-90deg); }
+    .score-ring .bg-circle { fill: none; stroke: rgba(255,255,255,0.06); stroke-width: 8; }
+    .score-ring .progress-circle {
+      fill: none; stroke: url(#scoreGrad); stroke-width: 8;
+      stroke-linecap: round; transition: stroke-dashoffset 1.5s ease;
+    }
+    .score-value {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      font-size: 36px; font-weight: 800; font-family: 'JetBrains Mono', monospace;
+    }
+    .score-label { font-size: 13px; color: var(--text-secondary); text-align: center; }
+    .score-label span { display: block; font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    /* ===== SOLAR STATUS ===== */
+    .solar-status {
+      display: flex; align-items: center; gap: 16px; margin-top: 8px;
+    }
+    .solar-stat {
+      flex: 1; text-align: center; padding: 10px;
+      border-radius: 10px; background: rgba(255,255,255,0.02);
+    }
+    .solar-stat .num { font-size: 18px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+    .solar-stat .lbl { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    /* ===== FOOTER ===== */
+    .footer {
+      text-align: center; padding: 20px 0 10px;
+      font-size: 12px; color: var(--text-muted);
+      border-top: 1px solid var(--border-color);
+    }
+    .footer a { color: var(--accent-green); text-decoration: none; }
+
+    /* ===== TAB NAVIGATION ===== */
+    .tab-nav {
+      display: flex; gap: 4px; margin-bottom: 28px;
+      background: var(--bg-card); border-radius: 14px;
+      padding: 4px; border: 1px solid var(--border-color);
+      overflow-x: auto;
+    }
+    .tab-nav button {
+      flex: 1; padding: 10px 18px; border: none; border-radius: 10px;
+      background: transparent; color: var(--text-muted);
+      font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 500;
+      cursor: pointer; transition: all 0.3s ease;
+      white-space: nowrap; display: flex; align-items: center; gap: 8px;
+      justify-content: center;
+    }
+    .tab-nav button:hover { color: var(--text-secondary); background: rgba(255,255,255,0.03); }
+    .tab-nav button.active {
+      background: rgba(34, 214, 140, 0.12); color: var(--accent-green);
+      box-shadow: 0 2px 8px rgba(34, 214, 140, 0.1);
+    }
+    .tab-nav button .tab-icon { font-size: 16px; }
+    .tab-content { display: none; animation: tabFadeIn 0.4s ease; }
+    .tab-content.active { display: block; }
+    @keyframes tabFadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ===== ALERT EXPAND ===== */
+    .alert-body { display: none; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.05); font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+    .alert-body.open { display: block; }
+    .alert-item { cursor: pointer; transition: all 0.2s; }
+    .alert-item:hover { background: rgba(255,255,255,0.04); }
+
+    /* ===== MODAL OVERLAY ===== */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; z-index: 1000;
+      background: rgba(0,0,0,0.6); backdrop-filter: blur(8px);
+      justify-content: center; align-items: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 20px; padding: 32px; max-width: 520px; width: 90%;
+      max-height: 80vh; overflow-y: auto; position: relative;
+      animation: modalIn 0.3s ease;
+    }
+    @keyframes modalIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .modal-close {
+      position: absolute; top: 12px; right: 16px;
+      background: none; border: none; color: var(--text-muted);
+      font-size: 22px; cursor: pointer; padding: 4px 8px; border-radius: 8px;
+      transition: all 0.2s;
+    }
+    .modal-close:hover { background: rgba(255,255,255,0.05); color: var(--text-primary); }
+    .modal-box h2 { font-size: 18px; margin-bottom: 4px; }
+    .modal-box .modal-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 16px; }
+    .modal-box .modal-stat { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+    .modal-box .modal-stat-item { background: rgba(255,255,255,0.02); border-radius: 10px; padding: 12px; text-align: center; }
+    .modal-box .modal-stat-item .num { font-size: 20px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+    .modal-box .modal-stat-item .lbl { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    /* ===== FULLSCREEN ===== */
+    .fullscreen-btn {
+      background: rgba(255,255,255,0.04); border: 1px solid var(--border-color);
+      color: var(--text-muted); padding: 6px 12px; border-radius: 8px;
+      cursor: pointer; font-size: 13px; transition: all 0.2s;
+      display: flex; align-items: center; gap: 5px;
+    }
+    .fullscreen-btn:hover { background: rgba(255,255,255,0.08); color: var(--text-primary); }
+    .app.fullscreen { max-width: 100%; padding: 12px 20px 20px; }
+
+    /* ===== EVOLUTION CHALLENGE ===== */
+    .evo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+    .evo-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 20px; }
+    .evo-card .evo-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+    .evo-card .evo-value { font-size: 28px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+    .evo-card .evo-change { font-size: 12px; margin-top: 4px; }
+    .evo-card .evo-change.positive { color: var(--accent-green); }
+    .evo-card .evo-change.negative { color: var(--accent-red); }
+    .evo-timeline { display: flex; align-items: center; gap: 8px; margin: 16px 0; padding: 12px 16px; background: rgba(255,255,255,0.02); border-radius: 10px; }
+    .evo-timeline .tl-label { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+    .evo-timeline .tl-bar-wrap { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.06); position: relative; }
+    .evo-timeline .tl-bar-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent-green), var(--accent-cyan)); transition: width 1.5s ease; }
+    .evo-timeline .tl-pct { font-size: 12px; font-weight: 600; font-family: 'JetBrains Mono', monospace; color: var(--accent-green); min-width: 40px; text-align: right; }
+
+    /* ===== ZONES TAB DEEP DIVE ===== */
+    .zone-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .zone-detail-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; padding: 18px; cursor: pointer; transition: all 0.3s; }
+    .zone-detail-card:hover { background: var(--bg-card-hover); transform: translateY(-2px); box-shadow: var(--shadow); }
+    .zone-detail-card .zd-name { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .zone-detail-card .zd-desc { font-size: 11px; color: var(--text-muted); margin-bottom: 10px; }
+    .zone-detail-card .zd-row { display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.03); }
+    .zone-detail-card .zd-row:last-child { border-bottom: none; }
+    .zone-detail-card .zd-row .zd-label { color: var(--text-muted); }
+    .zone-detail-card .zd-row .zd-val { font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+
+    /* ===== ANALYTICS TAB ===== */
+    .analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .chart-card.full { grid-column: 1 / -1; }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 1024px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .charts-row { grid-template-columns: 1fr; }
+      .bottom-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 768px) {
+      .app { padding: 14px 16px 30px; }
+      .kpi-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+      .bottom-grid { grid-template-columns: 1fr; gap: 16px; }
+      .hero { padding: 22px 24px; }
+      .hero h1 { font-size: 24px; }
+      .header { flex-direction: column; align-items: stretch; }
+      .header-right { justify-content: space-between; }
+      .kpi-card .kpi-value { font-size: 22px; }
+    }
+    @media (max-width: 480px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .kpi-card { padding: 16px; }
+    }
+
+    /* ===== LOADING ===== */
+    .fade-in { animation: fadeIn 0.6s ease forwards; opacity: 0; }
+    .fade-in:nth-child(1) { animation-delay: 0.05s; }
+    .fade-in:nth-child(2) { animation-delay: 0.1s; }
+    .fade-in:nth-child(3) { animation-delay: 0.15s; }
+    .fade-in:nth-child(4) { animation-delay: 0.2s; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Count-up animation helper */
+    .count-up { display: inline-block; }
+  </style>
+</head>
+<body>
+  <div class="bg-orbs">
+    <span></span><span></span><span></span>
+  </div>
+
+  <div class="app">
+    <!-- HEADER -->
+    <header class="header">
+      <div class="header-left">
+        <div class="logo">
+          <div class="logo-icon">&#9670;</div>
+          <div>
+            <div><span>EcoPulse</span></div>
+            <div class="logo-sub">Smart Building · Sustainability OS</div>
+          </div>
+        </div>
+      </div>
+      <div class="header-right">
+        <span class="header-badge"><span class="dot"></span> Live Monitoring</span>
+        <span class="header-time" id="liveTime">--:--:--</span>
+        <button class="fullscreen-btn" id="fullscreenToggle" title="Toggle Fullscreen">&#9974; <span>Fullscreen</span></button>
+      </div>
+    </header>
+
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-content">
+        <div class="hero-tag">&#127758; Tomorrow's Earth — Real-World Impact</div>
+        <h1>Orion Tower · Energy &amp; Carbon Dashboard</h1>
+        <p>
+          Real-time monitoring of energy consumption, solar generation, and carbon footprint
+          for a 42-story smart commercial building. Track sustainability goals, detect anomalies,
+          and optimize for a greener future.
+        </p>
+      </div>
+    </section>
+
+    <!-- TAB NAVIGATION -->
+    <nav class="tab-nav" id="tabNav">
+      <button class="active" data-tab="overview"><span class="tab-icon">&#9673;</span> Overview</button>
+      <button data-tab="zones"><span class="tab-icon">&#127963;</span> Zones</button>
+      <button data-tab="analytics"><span class="tab-icon">&#128200;</span> Analytics</button>
+      <button data-tab="evolution"><span class="tab-icon">&#128640;</span> Evolution Challenge</button>
+    </nav>
+
+    <!-- ===== TAB: OVERVIEW ===== -->
+    <div class="tab-content active" id="tab-overview">
+
+    <!-- KPI GRID -->
+    <div class="kpi-grid" id="kpiGrid">
+      <div class="kpi-card fade-in">
+        <div class="kpi-top">
+          <span class="kpi-label">Energy Usage</span>
+          <span class="kpi-icon icon-yellow">&#9889;</span>
+        </div>
+        <div class="kpi-value"><span class="count-up" data-target="847">0</span><span class="kpi-unit">kW</span></div>
+        <span class="kpi-change up">&#9650; 3.2% vs yesterday</span>
+      </div>
+      <div class="kpi-card fade-in">
+        <div class="kpi-top">
+          <span class="kpi-label">Solar Generation</span>
+          <span class="kpi-icon icon-green">&#9728;</span>
+        </div>
+        <div class="kpi-value"><span class="count-up" data-target="342">0</span><span class="kpi-unit">kW</span></div>
+        <span class="kpi-change up">&#9650; 12.1% vs yesterday</span>
+      </div>
+      <div class="kpi-card fade-in">
+        <div class="kpi-top">
+          <span class="kpi-label">Carbon Footprint</span>
+          <span class="kpi-icon icon-purple">&#9899;</span>
+        </div>
+        <div class="kpi-value"><span class="count-up" data-target="1.8">0</span><span class="kpi-unit">t CO&#8322;</span></div>
+        <span class="kpi-change down">&#9660; 5.7% below target</span>
+      </div>
+      <div class="kpi-card fade-in">
+        <div class="kpi-top">
+          <span class="kpi-label">Energy Savings</span>
+          <span class="kpi-icon icon-blue">&#128200;</span>
+        </div>
+        <div class="kpi-value"><span class="count-up" data-target="23">0</span><span class="kpi-unit">%</span></div>
+        <span class="kpi-change neutral">&#9679; 2% above baseline</span>
+      </div>
+    </div>
+
+    <!-- CHARTS ROW -->
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Energy Consumption &mdash; 24h</div>
+            <div class="card-subtitle">Grid vs Solar usage over the last 24 hours</div>
+          </div>
+          <span class="card-action">&#8594; Details</span>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="energyChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Energy Mix</div>
+            <div class="card-subtitle">Today's source breakdown</div>
+          </div>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="mixChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM GRID -->
+    <div class="bottom-grid">
+      <!-- Zone Breakdown -->
+      <div class="chart-card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Zone Consumption</div>
+            <div class="card-subtitle">Energy by floor / zone (kW)</div>
+          </div>
+        </div>
+        <div class="zone-list" id="zoneList">
+          <div class="zone-item">
+            <span class="zone-name">&#127963; Floor 1–10 (Offices)</span>
+            <div class="zone-bar-wrap"><div class="zone-bar" style="width:78%;background:var(--accent-blue)"></div></div>
+            <span class="zone-value">284 kW</span>
+          </div>
+          <div class="zone-item">
+            <span class="zone-name">&#127963; Floor 11–20 (Co-Working)</span>
+            <div class="zone-bar-wrap"><div class="zone-bar" style="width:62%;background:var(--accent-cyan)"></div></div>
+            <span class="zone-value">226 kW</span>
+          </div>
+          <div class="zone-item">
+            <span class="zone-name">&#127963; Floor 21–30 (Retail &amp; F&amp;B)</span>
+            <div class="zone-bar-wrap"><div class="zone-bar" style="width:45%;background:var(--accent-yellow)"></div></div>
+            <span class="zone-value">165 kW</span>
+          </div>
+          <div class="zone-item">
+            <span class="zone-name">&#127963; Floor 31–42 (Hotel)</span>
+            <div class="zone-bar-wrap"><div class="zone-bar" style="width:55%;background:var(--accent-purple)"></div></div>
+            <span class="zone-value">172 kW</span>
+          </div>
+          <div class="zone-item">
+            <span class="zone-name">&#127961; Rooftop Solar Farm</span>
+            <div class="zone-bar-wrap"><div class="zone-bar" style="width:40%;background:var(--accent-green)"></div></div>
+            <span class="zone-value">342 kW</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alerts & Recommendations -->
+      <div class="chart-card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Smart Alerts</div>
+            <div class="card-subtitle">AI-powered recommendations</div>
+          </div>
+          <span class="card-action">&#8594; All</span>
+        </div>
+        <div class="alert-list" id="alertList">
+          <div class="alert-item warning" data-alert="hvac">
+            <span class="alert-icon">&#9888;</span>
+            <div>
+              <div class="alert-text"><strong>Peak usage detected</strong> — HVAC load 23% above optimal.</div>
+              <div class="alert-time">2 min ago</div>
+              <div class="alert-body">HVAC system on Floor 8-12 is drawing 47 kW above the optimal threshold. Recommended action: Adjust temperature setpoints by 2°C during peak hours (2-5 PM). Estimated savings: $124/month.</div>
+            </div>
+          </div>
+          <div class="alert-item success" data-alert="solar">
+            <span class="alert-icon">&#9989;</span>
+            <div>
+              <div class="alert-text"><strong>Solar output record</strong> — Rooftop array generated 412 kW peak.</div>
+              <div class="alert-time">14 min ago</div>
+              <div class="alert-body">New peak generation record set today at 1:15 PM. Previous record was 381 kW (12 days ago). Clear skies + optimal panel angle contributed to 8% improvement. Annualized projection: 1,420 MWh.</div>
+            </div>
+          </div>
+          <div class="alert-item info" data-alert="ev">
+            <span class="alert-icon">&#8505;</span>
+            <div>
+              <div class="alert-text"><strong>Off-peak suggestion</strong> — Schedule EV charging for after 10 PM.</div>
+              <div class="alert-time">32 min ago</div>
+              <div class="alert-body">Time-of-use rates drop from $0.28/kWh to $0.12/kWh after 10 PM. Moving all 12 EV charging sessions to off-peak could save $47/day ($1,410/month) while reducing grid strain.</div>
+            </div>
+          </div>
+          <div class="alert-item success" data-alert="carbon">
+            <span class="alert-icon">&#9989;</span>
+            <div>
+              <div class="alert-text"><strong>Carbon target on track</strong> — 5.7% under daily cap.</div>
+              <div class="alert-time">1 hour ago</div>
+              <div class="alert-body">Today's projected emission: 1.8t CO2 vs cap of 2.1t. This is the 4th consecutive day under target. Current monthly trend puts Orion Tower 18% ahead of its net-zero 2038 roadmap.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sustainability Score -->
+      <div class="chart-card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Sustainability Score</div>
+            <div class="card-subtitle">Overall building performance</div>
+          </div>
+        </div>
+        <div class="score-container">
+          <div class="score-ring">
+            <svg width="140" height="140" viewBox="0 0 140 140">
+              <defs>
+                <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#22d68c" />
+                  <stop offset="100%" stop-color="#06b6d4" />
+                </linearGradient>
+              </defs>
+              <circle class="bg-circle" cx="70" cy="70" r="56" />
+              <circle class="progress-circle" cx="70" cy="70" r="56"
+                stroke-dasharray="351.86"
+                stroke-dashoffset="105.56" />
+            </svg>
+            <div class="score-value" id="scoreValue">82</div>
+          </div>
+          <div class="score-label">
+            Grade A &mdash; Excellent
+            <span>Top 12% of comparable buildings</span>
+          </div>
+          <div class="solar-status">
+            <div class="solar-stat">
+              <div class="num">412</div>
+              <div class="lbl">Peak Solar (kW)</div>
+            </div>
+            <div class="solar-stat">
+              <div class="num">38</div>
+              <div class="lbl">Trees Saved &#x1FAB5;</div>
+            </div>
+            <div class="solar-stat">
+              <div class="num">6.2</div>
+              <div class="lbl">t CO&#8322; Avoided</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    </div><!-- /tab-overview -->
+
+    <!-- ===== TAB: ZONES ===== -->
+    <div class="tab-content" id="tab-zones">
+      <div class="chart-card" style="margin-bottom:20px;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Zone Deep Dive</div>
+            <div class="card-subtitle">Click any zone for detailed breakdown</div>
+          </div>
+        </div>
+        <div class="zone-detail-grid">
+          <div class="zone-detail-card" data-zone="offices">
+            <div class="zd-name">&#127963; Floor 1-10 (Offices)</div>
+            <div class="zd-desc">Corporate offices, meeting rooms, exec suites</div>
+            <div class="zd-row"><span class="zd-label">Current Load</span><span class="zd-val">284 kW</span></div>
+            <div class="zd-row"><span class="zd-label">HVAC</span><span class="zd-val">142 kW (50%)</span></div>
+            <div class="zd-row"><span class="zd-label">Lighting</span><span class="zd-val">57 kW (20%)</span></div>
+            <div class="zd-row"><span class="zd-label">Equipment</span><span class="zd-val">85 kW (30%)</span></div>
+          </div>
+          <div class="zone-detail-card" data-zone="coworking">
+            <div class="zd-name">&#127963; Floor 11-20 (Co-Working)</div>
+            <div class="zd-desc">Shared workspaces, event spaces, cafe</div>
+            <div class="zd-row"><span class="zd-label">Current Load</span><span class="zd-val">226 kW</span></div>
+            <div class="zd-row"><span class="zd-label">HVAC</span><span class="zd-val">108 kW (48%)</span></div>
+            <div class="zd-row"><span class="zd-label">Lighting</span><span class="zd-val">45 kW (20%)</span></div>
+            <div class="zd-row"><span class="zd-label">Equipment</span><span class="zd-val">73 kW (32%)</span></div>
+          </div>
+          <div class="zone-detail-card" data-zone="retail">
+            <div class="zd-name">&#127963; Floor 21-30 (Retail & F&B)</div>
+            <div class="zd-desc">Shops, restaurants, food court</div>
+            <div class="zd-row"><span class="zd-label">Current Load</span><span class="zd-val">165 kW</span></div>
+            <div class="zd-row"><span class="zd-label">HVAC</span><span class="zd-val">91 kW (55%)</span></div>
+            <div class="zd-row"><span class="zd-label">Lighting</span><span class="zd-val">33 kW (20%)</span></div>
+            <div class="zd-row"><span class="zd-label">Kitchen Equip.</span><span class="zd-val">41 kW (25%)</span></div>
+          </div>
+          <div class="zone-detail-card" data-zone="hotel">
+            <div class="zd-name">&#127963; Floor 31-42 (Hotel)</div>
+            <div class="zd-desc">Guest rooms, spa, rooftop bar</div>
+            <div class="zd-row"><span class="zd-label">Current Load</span><span class="zd-val">172 kW</span></div>
+            <div class="zd-row"><span class="zd-label">HVAC</span><span class="zd-val">103 kW (60%)</span></div>
+            <div class="zd-row"><span class="zd-label">Lighting</span><span class="zd-val">34 kW (20%)</span></div>
+            <div class="zd-row"><span class="zd-label">Amenities</span><span class="zd-val">35 kW (20%)</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Zone Energy Distribution</div>
+            <div class="card-subtitle">Proportional breakdown across all zones</div>
+          </div>
+        </div>
+        <div class="chart-wrapper" style="height:240px;">
+          <canvas id="zoneChart"></canvas>
+        </div>
+      </div>
+    </div><!-- /tab-zones -->
+
+    <!-- ===== TAB: ANALYTICS ===== -->
+    <div class="tab-content" id="tab-analytics">
+      <div class="analytics-grid">
+        <div class="chart-card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Weekly Energy Trend</div>
+              <div class="card-subtitle">Last 7 days consumption pattern</div>
+            </div>
+          </div>
+          <div class="chart-wrapper" style="height:200px;">
+            <canvas id="weeklyChart"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Solar Efficiency</div>
+              <div class="card-subtitle">Generation vs capacity (last 7 days)</div>
+            </div>
+          </div>
+          <div class="chart-wrapper" style="height:200px;">
+            <canvas id="solarEfficiencyChart"></canvas>
+          </div>
+        </div>
+        <div class="chart-card full">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Monthly Comparison</div>
+              <div class="card-subtitle">Current month vs previous month (kW)</div>
+            </div>
+          </div>
+          <div class="chart-wrapper" style="height:200px;">
+            <canvas id="monthlyChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div><!-- /tab-analytics -->
+
+    <!-- ===== TAB: EVOLUTION CHALLENGE ===== -->
+    <div class="tab-content" id="tab-evolution">
+      <div class="hero" style="margin-bottom:20px;">
+        <div class="hero-content">
+          <div class="hero-tag">&#128640; Evolution Challenge</div>
+          <h1>Before &amp; After: 6 Months of EcoPulse</h1>
+          <p>Track Orion Tower's sustainability transformation since EcoPulse was deployed. See how real-time monitoring and AI-driven recommendations have driven measurable impact.</p>
+        </div>
+      </div>
+
+      <div class="evo-grid">
+        <div class="evo-card">
+          <div class="evo-label">Energy Reduction</div>
+          <div class="evo-value">18.4%</div>
+          <div class="evo-change positive">&#9650; 12.2% improvement since deployment</div>
+        </div>
+        <div class="evo-card">
+          <div class="evo-label">Carbon Saved</div>
+          <div class="evo-value">124.6 t</div>
+          <div class="evo-change positive">&#9650; CO&#8322; avoided vs pre-EcoPulse baseline</div>
+        </div>
+        <div class="evo-card">
+          <div class="evo-label">Cost Savings</div>
+          <div class="evo-value">$47,200</div>
+          <div class="evo-change positive">&#9650; Cumulative energy cost reduction</div>
+        </div>
+        <div class="evo-card">
+          <div class="evo-label">Sustainability Score</div>
+          <div class="evo-value">56 &rarr; 82</div>
+          <div class="evo-change positive">&#9650; +26 point improvement (Grade C to A)</div>
+        </div>
+      </div>
+
+      <div class="chart-card" style="margin-bottom:20px;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">6-Month Evolution Timeline</div>
+            <div class="card-subtitle">Monthly energy consumption before and after EcoPulse</div>
+          </div>
+        </div>
+        <div class="chart-wrapper" style="height:220px;">
+          <canvas id="evolutionChart"></canvas>
+        </div>
+      </div>
+
+      <div class="evo-timeline">
+        <span class="tl-label">Progress to Net-Zero 2038:</span>
+        <div class="tl-bar-wrap">
+          <div class="tl-bar-fill" style="width:42%;"></div>
+        </div>
+        <span class="tl-pct">42%</span>
+      </div>
+
+      <div class="chart-card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Key Milestones Achieved</div>
+            <div class="card-subtitle">Timeline of improvements driven by EcoPulse insights</div>
+          </div>
+        </div>
+        <div style="padding:8px 4px;">
+          <div style="display:flex; gap:16px; flex-wrap:wrap;">
+            <div style="flex:1;min-width:160px;background:rgba(34,214,140,0.06);border-radius:10px;padding:14px;border-left:3px solid var(--accent-green);">
+              <div style="font-size:12px;color:var(--accent-green);font-weight:600;">MONTH 1</div>
+              <div style="font-size:13px;color:var(--text-primary);margin-top:4px;">AI-HVAC optimization deployed &mdash; 8% energy drop</div>
+            </div>
+            <div style="flex:1;min-width:160px;background:rgba(6,182,212,0.06);border-radius:10px;padding:14px;border-left:3px solid var(--accent-cyan);">
+              <div style="font-size:12px;color:var(--accent-cyan);font-weight:600;">MONTH 3</div>
+              <div style="font-size:13px;color:var(--text-primary);margin-top:4px;">Solar panel cleaning schedule optimized &mdash; +12% generation</div>
+            </div>
+            <div style="flex:1;min-width:160px;background:rgba(139,92,246,0.06);border-radius:10px;padding:14px;border-left:3px solid var(--accent-purple);">
+              <div style="font-size:12px;color:var(--accent-purple);font-weight:600;">MONTH 5</div>
+              <div style="font-size:13px;color:var(--text-primary);margin-top:4px;">EV smart charging launched &mdash; $3.8K/month saved</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div><!-- /tab-evolution -->
+
+    <!-- ZONE DETAIL MODAL -->
+    <div class="modal-overlay" id="zoneModal">
+      <div class="modal-box">
+        <button class="modal-close" id="modalClose">&times;</button>
+        <h2 id="modalTitle">Zone Details</h2>
+        <div class="modal-sub" id="modalSub">Floor breakdown</div>
+        <div class="modal-stat" id="modalStats">
+          <div class="modal-stat-item"><div class="num" id="mLoad">--</div><div class="lbl">Current Load (kW)</div></div>
+          <div class="modal-stat-item"><div class="num" id="mPct">--</div><div class="lbl">% of Building Total</div></div>
+          <div class="modal-stat-item"><div class="num" id="mOccupancy">--</div><div class="lbl">Occupancy Rate</div></div>
+          <div class="modal-stat-item"><div class="num" id="mEfficiency">--</div><div class="lbl">Efficiency Score</div></div>
+        </div>
+        <div style="height:160px;">
+          <canvas id="modalChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+      <p>EcoPulse &mdash; Built for <strong>Stellar Hack: The Vibe-a-thon</strong> &middot; Theme: <strong>Tomorrow's Earth</strong> &middot; Round 2 &middot; 15&ndash;16 July 2026</p>
+    </footer>
+  </div>
+
+  <script>
+    // ===== Store chart instances for cleanup =====
+    let chartInstances = {};
+
+    // ===== Live Clock =====
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('liveTime').textContent =
+        now.toLocaleTimeString('en-IN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // ===== Count-Up Animation =====
+    function animateCountUps() {
+      document.querySelectorAll('.count-up').forEach(el => {
+        const target = parseFloat(el.dataset.target);
+        const isDecimal = target % 1 !== 0;
+        const duration = 1500;
+        const start = performance.now();
+        function step(now) {
+          const p = Math.min((now - start) / duration, 1);
+          const eased = 1 - Math.pow(1 - p, 3);
+          el.textContent = isDecimal ? (target * eased).toFixed(1) : Math.floor(target * eased);
+          if (p < 1) requestAnimationFrame(step);
+          else el.textContent = isDecimal ? target.toFixed(1) : target;
+        }
+        requestAnimationFrame(step);
+      });
+    }
+
+    // ===== Tab Navigation =====
+    function initTabs() {
+      const buttons = document.querySelectorAll('#tabNav button');
+      const contents = {
+        overview: document.getElementById('tab-overview'),
+        zones: document.getElementById('tab-zones'),
+        analytics: document.getElementById('tab-analytics'),
+        evolution: document.getElementById('tab-evolution')
+      };
+
+      buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          buttons.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+
+          Object.values(contents).forEach(c => c.classList.remove('active'));
+
+          const tab = btn.dataset.tab;
+          if (contents[tab]) contents[tab].classList.add('active');
+
+          // Init chart canvases when tab is first shown
+          if (tab === 'zones' && !chartInstances.zoneChart) initZoneChart();
+          if (tab === 'analytics' && !chartInstances.weeklyChart) initAnalyticsCharts();
+          if (tab === 'evolution' && !chartInstances.evolution) initEvolutionChart();
+
+          window.dispatchEvent(new Event('resize'));
+        });
+      });
+    }
+
+    // ===== Clickable Alerts (expand/collapse) =====
+    function initAlerts() {
+      document.querySelectorAll('.alert-item').forEach(item => {
+        item.addEventListener('click', () => {
+          const body = item.querySelector('.alert-body');
+          if (body) body.classList.toggle('open');
+        });
+      });
+    }
+
+    // ===== Fullscreen Toggle =====
+    function initFullscreen() {
+      const btn = document.getElementById('fullscreenToggle');
+      const app = document.querySelector('.app');
+      btn.addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+          app.classList.add('fullscreen');
+          btn.innerHTML = '&#10005; <span>Exit</span>';
+        } else {
+          document.exitFullscreen();
+          app.classList.remove('fullscreen');
+          btn.innerHTML = '&#9974; <span>Fullscreen</span>';
+        }
+      });
+      document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement) {
+          app.classList.remove('fullscreen');
+          btn.innerHTML = '&#9974; <span>Fullscreen</span>';
+        }
+      });
+    }
+
+    // ===== Zone Modal =====
+    function initZoneModal() {
+      const modal = document.getElementById('zoneModal');
+      const closeBtn = document.getElementById('modalClose');
+      const zoneData = {
+        offices: { name: 'Floors 1-10 (Offices)', sub: 'Corporate offices, meeting rooms', load: 284, pct: 24, occ: 87, eff: 78 },
+        coworking: { name: 'Floors 11-20 (Co-Working)', sub: 'Shared workspaces, cafe', load: 226, pct: 19, occ: 72, eff: 82 },
+        retail: { name: 'Floors 21-30 (Retail & F)', sub: 'Shops, restaurants, food court', load: 165, pct: 14, occ: 64, eff: 71 },
+        hotel: { name: 'Floors 31-42 (Hotel)', sub: 'Guest rooms, spa, rooftop bar', load: 172, pct: 15, occ: 58, eff: 75 }
+      };
+
+      document.querySelectorAll('.zone-detail-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const zone = card.dataset.zone;
+          const d = zoneData[zone];
+          if (!d) return;
+          document.getElementById('modalTitle').textContent = d.name;
+          document.getElementById('modalSub').textContent = d.sub;
+          document.getElementById('mLoad').textContent = d.load;
+          document.getElementById('mPct').textContent = d.pct + '%';
+          document.getElementById('mOccupancy').textContent = d.occ + '%';
+          document.getElementById('mEfficiency').textContent = d.eff + '/100';
+          modal.classList.add('open');
+          initModalChart(d);
+        });
+      });
+
+      closeBtn.addEventListener('click', () => modal.classList.remove('open'));
+      modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
+    }
+
+    let modalChartInstance = null;
+    function initModalChart(d) {
+      if (modalChartInstance) modalChartInstance.destroy();
+      const ctx = document.getElementById('modalChart');
+      if (!ctx) return;
+      modalChartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['HVAC', 'Lighting', 'Equipment', 'Other'],
+          datasets: [{
+            data: [Math.round(d.load*0.5), Math.round(d.load*0.2), Math.round(d.load*0.2), Math.round(d.load*0.1)],
+            backgroundColor: ['#f59e0b', '#8b5cf6', '#3b82f6', '#64748b'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '60%',
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 10 }, boxWidth: 10, padding: 8 } }
+          }
+        }
+      });
+    }
+
+    // ===== Charts =====
+    function initCharts() {
+      const hours = Array.from({ length: 24 }, (_, i) => `${i}:00`);
+      const gridData = [580, 540, 510, 490, 480, 495, 560, 680, 780, 820, 790, 740, 710, 690, 720, 770, 810, 800, 750, 700, 660, 630, 610, 590];
+      const solarData = [0, 0, 0, 0, 10, 45, 120, 210, 290, 340, 360, 370, 375, 365, 340, 310, 280, 240, 165, 80, 20, 0, 0, 0];
+
+      chartInstances.energy = new Chart(document.getElementById('energyChart'), {
+        type: 'line',
+        data: {
+          labels: hours,
+          datasets: [
+            {
+              label: 'Grid (kW)',
+              data: gridData,
+              borderColor: '#3b82f6',
+              backgroundColor: 'rgba(59, 130, 246, 0.05)',
+              fill: true,
+              tension: 0.35,
+              pointRadius: 1,
+              borderWidth: 2,
+            },
+            {
+              label: 'Solar (kW)',
+              data: solarData,
+              borderColor: '#22d68c',
+              backgroundColor: 'rgba(34, 214, 140, 0.05)',
+              fill: true,
+              tension: 0.35,
+              pointRadius: 1,
+              borderWidth: 2,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { intersect: false, mode: 'index' },
+          plugins: {
+            legend: { labels: { color: '#94a3b8', font: { size: 11 }, boxWidth: 12, padding: 16 } },
+            tooltip: { backgroundColor: '#1a1f35', borderColor: '#2a3150', borderWidth: 1, titleColor: '#f0f4ff', bodyColor: '#94a3b8', padding: 10, cornerRadius: 8 }
+          },
+          scales: {
+            x: { ticks: { color: '#64748b', font: { size: 10 }, maxTicksLimit: 12 }, grid: { color: 'rgba(255,255,255,0.03)' } },
+            y: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' }, beginAtZero: true }
+          }
+        }
+      });
+
+      chartInstances.mix = new Chart(document.getElementById('mixChart'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Solar', 'Grid', 'HVAC', 'Lighting', 'Elevators'],
+          datasets: [{
+            data: [342, 505, 220, 130, 95],
+            backgroundColor: ['#22d68c', '#3b82f6', '#f59e0b', '#8b5cf6', '#ef4444'],
+            borderWidth: 0,
+            hoverOffset: 8,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: {
+            legend: { position: 'right', labels: { color: '#94a3b8', font: { size: 11 }, boxWidth: 10, padding: 12 } },
+            tooltip: { backgroundColor: '#1a1f35', borderColor: '#2a3150', borderWidth: 1, titleColor: '#f0f4ff', bodyColor: '#94a3b8', padding: 10, cornerRadius: 8,
+              callbacks: { label: function(ctx) { return ctx.label + ': ' + ctx.parsed + ' kW'; } }
+            }
+          }
+        }
+      });
+    }
+
+    // ===== Zone Chart (Tab) =====
+    function initZoneChart() {
+      const ctx = document.getElementById('zoneChart');
+      if (!ctx) return;
+      chartInstances.zoneChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Offices', 'Co-Working', 'Retail', 'Hotel', 'Solar Farm'],
+          datasets: [{
+            label: 'Current Load (kW)',
+            data: [284, 226, 165, 172, 342],
+            backgroundColor: ['#3b82f6', '#06b6d4', '#f59e0b', '#8b5cf6', '#22d68c'],
+            borderRadius: 4,
+            borderSkipped: false,
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { backgroundColor: '#1a1f35', borderColor: '#2a3150', borderWidth: 1, titleColor: '#f0f4ff', bodyColor: '#94a3b8', padding: 8, cornerRadius: 6 }
+          },
+          scales: {
+            x: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { display: false } },
+            y: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' }, beginAtZero: true }
+          }
+        }
+      });
+    }
+
+    // ===== Analytics Charts =====
+    function initAnalyticsCharts() {
+      const weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      // Weekly Energy
+      const wctx = document.getElementById('weeklyChart');
+      if (wctx) {
+        chartInstances.weeklyChart = new Chart(wctx, {
+          type: 'line',
+          data: {
+            labels: weekDays,
+            datasets: [{
+              label: 'Energy (kWh)',
+              data: [6200, 5900, 6100, 5800, 6400, 4800, 4500],
+              borderColor: '#22d68c',
+              backgroundColor: 'rgba(34,214,140,0.08)',
+              fill: true, tension: 0.35, pointRadius: 3, borderWidth: 2,
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#94a3b8', font: { size: 10 } } },
+              tooltip: { backgroundColor: '#1a1f35', borderColor: '#2a3150', borderWidth: 1, titleColor: '#f0f4ff', bodyColor: '#94a3b8', padding: 8, cornerRadius: 6 } },
+            scales: {
+              x: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.03)' } },
+              y: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' }, beginAtZero: true }
+            }
+          }
+        });
+      }
+      // Solar Efficiency
+      const sctx = document.getElementById('solarEfficiencyChart');
+      if (sctx) {
+        chartInstances.solar = new Chart(sctx, {
+          type: 'bar',
+          data: {
+            labels: weekDays,
+            datasets: [
+              { label: 'Generation (kWh)', data: [1200, 1350, 1100, 1450, 1300, 900, 750], backgroundColor: '#22d68c', borderRadius: 3 },
+              { label: 'Capacity (kWh)', data: [1600, 1600, 1600, 1600, 1600, 1600, 1600], backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 3 }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#94a3b8', font: { size: 10 }, boxWidth: 10 } },
+              tooltip: { backgroundColor: '#1a1f35', borderColor: '#2a3150', borderWidth: 1, titleColor: '#f0f4ff', bodyColor: '#94a3b8', padding: 8, cornerRadius: 6 } },
+            scales: {
+              x: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { display: false } },
+              y: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' }, beginAtZero: true }
+            }
+          }
+        });
+      }
+      // Monthly Comparison
+      const mctx = document.getElementById('monthlyChart');
+      if (mctx) {
+        chartInstances.monthly = new Chart(mctx, {
+          type: 'bar',
+          data: {
+            labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
+            datasets: [
+              { label: 'This Month', data: [42, 38, 40, 35], backgroundColor: '#22d68c', borderRadius: 3 },
+              { label: 'Last Month', data: [48, 45, 47, 43], backgroundColor: 'rgba(59,130,246,0.4)', borderRadius: 3 }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#94a3b8', font: { size: 10 }, boxWidth: 10 } },
+              tooltip: { backgroundColor: '#1a1f35', borderColor: '#2a3150', borderWidth: 1, titleColor: '#f0f4ff', bodyColor: '#94a3b8', padding: 8, cornerRadius: 6 } },
+            scales: {
+              x: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { display: false } },
+              y: { ticks: { color: '#64748b', font: { size: 10 }, callback: v => v + ' MWh' }, grid: { color: 'rgba(255,255,255,0.04)' }, beginAtZero: true }
+            }
+          }
+        });
+      }
+    }
+
+    // ===== Evolution Chart =====
+    function initEvolutionChart() {
+      const ctx = document.getElementById('evolutionChart');
+      if (!ctx) return;
+      chartInstances.evolution = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: ['Month 1', 'Month 2', 'Month 3', 'Month 4', 'Month 5', 'Month 6'],
+          datasets: [
+            {
+              label: 'Before EcoPulse (est.)',
+              data: [680, 670, 690, 710, 720, 700],
+              borderColor: '#ef4444',
+              borderDash: [6, 3],
+              borderWidth: 1.5,
+              pointRadius: 3,
+              tension: 0.3,
+              fill: false,
+            },
+            {
+              label: 'After EcoPulse',
+              data: [680, 625, 590, 560, 545, 555],
+              borderColor: '#22d68c',
+              backgroundColor: 'rgba(34,214,140,0.08)',
+              fill: true,
+              tension: 0.35,
+              pointRadius: 4,
+              borderWidth: 2.5,
+            }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { intersect: false, mode: 'index' },
+          plugins: {
+            legend: { labels: { color: '#94a3b8', font: { size: 10 }, boxWidth: 12, padding: 12 } },
+            tooltip: { backgroundColor: '#1a1f35', borderColor: '#2a3150', borderWidth: 1, titleColor: '#f0f4ff', bodyColor: '#94a3b8', padding: 8, cornerRadius: 6,
+              callbacks: { label: ctx => ctx.dataset.label + ': ' + ctx.parsed.y + ' MWh' } }
+          },
+          scales: {
+            x: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.03)' } },
+            y: { ticks: { color: '#64748b', font: { size: 10 }, callback: v => v + ' MWh' }, grid: { color: 'rgba(255,255,255,0.04)' }, beginAtZero: true }
+          }
+        }
+      });
+    }
+
+    // ===== Simulate live data updates (Overview only) =====
+    function simulateUpdates() {
+      const kpiValues = document.querySelectorAll('.kpi-card .count-up');
+      const zoneBars = document.querySelectorAll('.zone-bar');
+      const zoneValues = document.querySelectorAll('.zone-item .zone-value');
+      const scoreEl = document.getElementById('scoreValue');
+
+      setInterval(() => {
+        if (kpiValues[0]) {
+          kpiValues[0].textContent = Math.round(847 + (Math.random() - 0.5) * 30);
+        }
+        if (kpiValues[1]) {
+          kpiValues[1].textContent = Math.round(342 + (Math.random() - 0.5) * 15);
+        }
+        if (scoreEl) {
+          scoreEl.textContent = Math.round(82 + (Math.random() - 0.5) * 2);
+        }
+        const zoneBase = [284, 226, 165, 172, 342];
+        zoneBars.forEach((bar, i) => {
+          if (i < zoneBase.length) {
+            const newVal = Math.round(zoneBase[i] + (Math.random() - 0.5) * 20);
+            if (zoneValues[i]) zoneValues[i].textContent = newVal + ' kW';
+            bar.style.width = Math.min(100, (newVal / 380) * 100) + '%';
+          }
+        });
+      }, 4000);
+
+      // Animate evolution timeline bar
+      const tlFill = document.querySelector('.tl-bar-fill');
+      if (tlFill) {
+        setTimeout(() => { tlFill.style.width = '42%'; }, 500);
+      }
+    }
+
+    // ===== Intersection Observer for animations =====
+    function observeCards() {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('fade-in');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1 });
+      document.querySelectorAll('.kpi-card, .chart-card').forEach(el => {
+        if (!el.classList.contains('kpi-card')) observer.observe(el);
+      });
+    }
+
+    // ===== Init =====
+    document.addEventListener('DOMContentLoaded', () => {
+      window.scrollTo(0, 0);
+      animateCountUps();
+      initCharts();
+      initTabs();
+      initAlerts();
+      initFullscreen();
+      initZoneModal();
+      observeCards();
+      simulateUpdates();
+    });
+  </script>
+</body>
+</html>
